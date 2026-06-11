@@ -1,0 +1,38 @@
+{
+	"name": "@repo/db",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"main": "./src/index.ts",
+	"types": "./src/index.ts",
+	"exports": {
+		".": {
+			"types": "./src/index.ts",
+			"default": "./src/index.ts"
+		},
+		"./schema": {
+			"types": "./src/schema/index.ts",
+			"default": "./src/schema/index.ts"
+		}
+	},
+	"scripts": {
+		"db:generate": "drizzle-kit generate",
+		"db:push": "pnpm exec drizzle-kit push",
+		"db:migrate": "pnpm exec drizzle-kit migrate",
+		"db:reset": "pnpm exec drizzle-kit drop",
+		"db:studio": "pnpm exec drizzle-kit studio",
+		"db:start": "pnpm run db:push && pnpm run db:seed",
+		"check-types": "tsc --noEmit",
+		"lint": "biome check",
+		"clean": "pnpm dlx rimraf .turbo .cache dist node_modules"
+	},
+	"dependencies": {
+		"drizzle-orm": "^0.45.2",
+		"dotenv": "catalog:",
+		"postgres": "^3.4.9"
+	},
+	"devDependencies": {
+		"@repo/typescript-config": "workspace:*",
+		"drizzle-kit": "^0.31.10"
+	}
+}

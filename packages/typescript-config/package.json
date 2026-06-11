@@ -1,0 +1,8 @@
+{
+  "name": "@repo/typescript-config",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "clean": "echo 'No clean needed for typescript-config'"
+  }
+}

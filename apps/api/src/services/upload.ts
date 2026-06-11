@@ -1,0 +1,144 @@
+import { AppError } from "@api/lib/errors";
+import { utapi } from "@api/lib/uploadthing";
+import { db, orm } from "@repo/db";
+import { usersTable } from "@repo/db/schema";
+import type { UploadResult } from "@repo/types/upload";
+
+const { eq } = orm
+
+export const uploadProfileImage = async (
+	file: File,
+	userId: string,
+): Promise<UploadResult> => {
+	try {
+		const response = await utapi.uploadFiles(file);
+
+		if (response.error) {
+			throw new AppError("UPLOAD_ERROR", response.error.message, 500);
+		}
+
+		const { data } = response;
+		if (!data) {
+			throw new AppError("UPLOAD_ERROR", "Upload failed", 500);
+		}
+
+		await db
+			.update(usersTable)
+			.set({ image: data.ufsUrl, updatedAt: new Date() })
+			.where(eq(usersTable.id, userId));
+
+		return {
+			url: data.ufsUrl,
+			key: data.key,
+			name: data.name,
+			size: data.size,
+		};
+	} catch (error) {
+		if (error instanceof AppError) throw error;
+		console.error("Error uploading profile image:", error);
+		throw new AppError("UPLOAD_ERROR", "Failed to upload image", 500);
+	}
+};
+
+export const deleteFile = async (fileKey: string): Promise<void> => {
+	try {
+		await utapi.deleteFiles(fileKey);
+	} catch (error) {
+		console.error("Error deleting file:", error);
+		throw new AppError("DELETE_ERROR", "Failed to delete file", 500);
+	}
+};
+
+export const deleteProfileImage = async (userId: string): Promise<void> => {
+	try {
+		const results = await db
+			.select({ image: usersTable.image })
+			.from(usersTable)
+			.where(eq(usersTable.id, userId))
+			.limit(1);
+
+		const user = results[0];
+
+		if (user?.image) {
+			const urlMatch = user.image.match(/utfs\.io\/f\/([^/]+)/);
+			if (urlMatch?.[1]) {
+				await deleteFile(urlMatch[1]);
+			}
+		}
+
+		await db
+			.update(usersTable)
+			.set({ image: null, updatedAt: new Date() })
+			.where(eq(usersTable.id, userId));
+	} catch (error) {
+		if (error instanceof AppError) throw error;
+		console.error("Error deleting profile image:", error);
+		throw new AppError("DELETE_ERROR", "Failed to delete profile image", 500);
+	}
+};
+
+export const getFileInfo = async (fileKey: string) => {
+	try {
+		const files = await utapi.getFileUrls(fileKey);
+		return files.data[0] || null;
+	} catch (error) {
+		console.error("Error getting file info:", error);
+		return null;
+	}
+};
+
+export const listFiles = async (params?: {
+	limit?: number;
+	offset?: number;
+}) => {
+	try {
+		const response = await utapi.listFiles({
+			limit: params?.limit || 50,
+			offset: params?.offset || 0,
+		});
+
+		return {
+			files: response.files.map((file) => ({
+				key: file.key,
+				name: file.name,
+				size: file.size,
+				uploadedAt: file.uploadedAt,
+				url:
+					(file as unknown as { ufsUrl: string }).ufsUrl ||
+					`https://utfs.io/f/${file.key}`,
+				type: (file as unknown as { type: string }).type || "unknown",
+				customId: file.customId,
+			})),
+			hasMore: response.hasMore,
+		};
+	} catch (error) {
+		console.error("Error listing files:", error);
+		throw new AppError("LIST_ERROR", "Failed to list files", 500);
+	}
+};
+
+export const uploadFile = async (file: File): Promise<UploadResult> => {
+	try {
+		const response = await utapi.uploadFiles(file);
+
+		if (response.error) {
+			throw new AppError("UPLOAD_ERROR", response.error.message, 500);
+		}
+
+		const { data } = response;
+		if (!data) {
+			throw new AppError("UPLOAD_ERROR", "Upload failed", 500);
+		}
+
+		return {
+			url: data.ufsUrl,
+			key: data.key,
+			name: data.name,
+			size: data.size,
+		};
+	} catch (error) {
+		if (error instanceof AppError) throw error;
+		console.error("Error uploading file:", error);
+		throw new AppError("UPLOAD_ERROR", "Failed to upload file", 500);
+	}
+};

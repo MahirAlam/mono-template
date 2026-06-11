@@ -1,0 +1,33 @@
+{
+  "name": "mono-tamplate",
+  "version": "1.0.0",
+  "packageManager": "pnpm@11.5.1",
+  "scripts": {
+    "clean": "concurrently --names \"turbo,root\" -c \"blue,green\" \"turbo run clean\" \"pnpm dlx rimraf .turbo pnpm-lock.yaml .cache dist node_modules\"",
+    "ngrok": "ngrok http 3001",
+    "build": "pnpm run check-types && turbo run build",
+    "start": "concurrently --names \"api,web\" -c \"blue,green\" \"pnpm run start:api\" \"pnpm run start:web\"",
+    "start:api": "cd apps/api && pnpm run start",
+    "start:web": "cd apps/web && pnpm run start",
+    "dev": "turbo run dev",
+    "dev:web": "turbo run dev --filter=@repo/web",
+    "dev:api": "turbo run dev --filter=@repo/api",
+    "lint": "turbo run lint",
+    "format": "biome --write \"**/*.{ts,tsx,md}\"",
+    "check-types": "turbo run check-types",
+    "db:generate": "turbo run db:generate --filter=@repo/db",
+    "db:push": "turbo run db:push --filter=@repo/db",
+    "db:migrate": "turbo run db:migrate --filter=@repo/db",
+    "db:reset": "turbo run db:reset --filter=@repo/db",
+    "db:studio": "turbo run db:studio --filter=@repo/db",
+    "db:start": "pnpm run db:reset && pnpm run db:push && pnpm run db:seed"
+  },
+  "dependencies": {
+    "concurrently": "^10.0.3",
+    "turbo": "^2.9.16"
+  },
+  "devdependencies": {
+    "@biomejs/biome": "^2.4.16",
+    "typescript": "catalog:"
+  }
+}
